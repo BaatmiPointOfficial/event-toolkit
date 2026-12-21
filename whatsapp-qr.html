@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Booking & QR Generator — Event Toolkit</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --green: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; padding: 16px 14px 40px; line-height: 1.5;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+    header a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 14px; }
+    h1 { font-size: 20px; font-weight: 800; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 5px; }
+    input, textarea, select {
+      width: 100%; background: #0f172a; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 10px; font-size: 14px; font-family: inherit;
+    }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      cursor: pointer; border: none; border-radius: 8px;
+      padding: 9px 14px; font-size: 13px; font-weight: 700; flex: 1; min-width: 120px;
+    }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-blue { background: var(--accent); color: #0f172a; }
+    .btn-dark { background: #334155; color: var(--text); }
+    .out-box {
+      background: #0b1220; border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; font-size: 12px;
+      word-break: break-all; color: #cbd5e1; font-family: ui-monospace, monospace;
+    }
+    .qr-wrap {
+      background: #ffffff; padding: 16px; border-radius: 12px;
+      display: grid; place-items: center; margin: 4px auto;
+    }
+    .note { font-size: 12px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a href="./index.html">← होम</a>
+      <h1>💬 WhatsApp बुकिंग व QR टूल</h1>
+    </header>
+
+    <div class="grid">
+      <div class="panel">
+        <label>QR किस चीज़ का बनाना है?
+          <select id="mode" onchange="toggleMode(); generate()">
+            <option value="wa" selected>WhatsApp बुकिंग लिंक</option>
+            <option value="url">कोई भी वेबसाइट / इवेंट लिंक</option>
+          </select>
+        </label>
+
+        <div id="waFields" style="display:flex;flex-direction:column;gap:12px;">
+          <label>WhatsApp नंबर (91 के साथ, बिना + या स्पेस के)
+            <input id="phone" value="919876543210" oninput="generate()" />
+          </label>
+          <label>पहले से लिखा हुआ मैसेज
+            <textarea id="msg" rows="3" oninput="generate()">नमस्ते, मुझे आपके इवेंट पैकेज और तारीख की जानकारी चाहिए।</textarea>
+          </label>
+          <label>वेबसाइट बटन का टेक्स्ट
+            <input id="btnLabel" value="WhatsApp पर बुक करें" oninput="generate()" />
+          </label>
+        </div>
+
+        <div id="urlFields" style="display:none;">
+          <label>वेबसाइट / फॉर्म लिंक (https:// सहित)
+            <input id="customUrl" value="https://baatmipointofficial.github.io/event-toolkit/" oninput="generate()" />
+          </label>
+        </div>
+
+        <label>तैयार लिंक
+          <div class="out-box" id="linkOut"></div>
+        </label>
+        <div class="btns">
+          <button class="btn-blue" onclick="copyText('linkOut', 'लिंक कॉपी हो गया!')">📋 लिंक कॉपी करें</button>
+          <button class="btn-dark" id="openBtn" onclick="openLink()">↗ टेस्ट करें</button>
+        </div>
+
+        <label id="htmlWrap">रेडी HTML बटन कोड (कोडिंग / WordPress के लिए)
+          <div class="out-box" id="htmlOut"></div>
+        </label>
+        <button id="copyHtmlBtn" class="btn-dark" onclick="copyText('htmlOut', 'HTML बटन कोड कॉपी हो गया!')">📋 बटन कोड कॉपी करें</button>
+      </div>
+
+      <div class="panel" style="align-items:center;justify-content:center;">
+        <h2 style="font-size:16px;text-align:center;">स्कैन करने के लिए QR कोड</h2>
+        <div class="qr-wrap" id="qrBox"></div>
+        <div class="note">इसे इनविटेशन कार्ड, पोस्टर या इवेंट डेस्क पर लगा सकते हैं।</div>
+        <div class="btns" style="width:100%;">
+          <button class="btn-green" onclick="downloadQR()">⬇ QR डाउनलोड (PNG)</button>
+        </div>
+        <div id="toast" class="note" style="color:var(--green);min-height:18px;font-weight:600;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let qrObj = null;
+    let currentUrl = '';
+
+    function toggleMode() {
+      const isWa = document.getElementById('mode').value === 'wa';
+      document.getElementById('waFields').style.display = isWa ? 'flex' : 'none';
+      document.getElementById('urlFields').style.display = isWa ? 'none' : 'block';
+      document.getElementById('htmlWrap').style.display = isWa ? 'flex' : 'none';
+      document.getElementById('copyHtmlBtn').style.display = isWa ? 'inline-block' : 'none';
+    }
+
+    function generate() {
+      const isWa = document.getElementById('mode').value === 'wa';
+      if (isWa) {
+        const phone = document.getElementById('phone').value.replace(/\D/g, '');
+        const msg = document.getElementById('msg').value.trim();
+        const label = document.getElementById('btnLabel').value.trim() || 'WhatsApp पर बुक करें';
+        currentUrl = 'https://wa.me/' + phone + (msg ? '?text=' + encodeURIComponent(msg) : '');
+        const htmlBtn = '<a href="' + currentUrl + '" target="_blank" style="display:inline-block;background:#22c55e;color:#052e16;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700;font-family:sans-serif;">' + label + '</a>';
+        document.getElementById('htmlOut').textContent = htmlBtn;
+      } else {
+        currentUrl = document.getElementById('customUrl').value.trim() || 'https://example.com';
+      }
+
+      document.getElementById('linkOut').textContent = currentUrl;
+      const box = document.getElementById('qrBox');
+      box.innerHTML = '';
+      qrObj = new QRCode(box, {
+        text: currentUrl,
+        width: 220, height: 220,
+        colorDark: '#0f172a', colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+
+    function copyText(id, msg) {
+      const text = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(text).then(() => showToast(msg));
+    }
+
+    function openLink() {
+      if (currentUrl) window.open(currentUrl, '_blank');
+    }
+
+    function downloadQR() {
+      const canvas = document.querySelector('#qrBox canvas');
+      const img = document.querySelector('#qrBox img');
+      const src = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      if (!src) return;
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = 'event-qr.png';
+      a.click();
+      showToast('QR PNG डाउनलोड हो गया!');
+    }
+
+    function showToast(txt) {
+      const t = document.getElementById('toast');
+      t.textContent = txt;
+      setTimeout(() => { t.textContent = ''; }, 2200);
+    }
+
+    generate();
+  </script>
+</body>
+</html>
