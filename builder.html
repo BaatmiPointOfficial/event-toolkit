@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Event Section Builder — Event Toolkit</title>
+  <title>Event Section Builder v2 — Event Toolkit</title>
   <style>
     :root {
       --bg: #0f172a; --panel: #1e293b; --card: #0b1220;
@@ -34,12 +34,10 @@
     .btn-green { background: var(--green); color: #06281e; border-color: var(--green); }
     .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
     .layout {
-      display: grid; grid-template-columns: 320px 1fr;
+      display: grid; grid-template-columns: 330px 1fr;
       flex: 1; min-height: calc(100vh - 58px);
     }
-    @media (max-width: 820px) {
-      .layout { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
     aside {
       background: var(--panel); border-right: 1px solid var(--border);
       padding: 14px; overflow-y: auto; max-height: calc(100vh - 58px);
@@ -50,7 +48,7 @@
       background: var(--card); border: 1px solid var(--border);
       border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
     }
-    .box h3 { font-size: 13px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.4px; }
+    .box h3 { font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; }
     label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
     input, textarea, select {
       background: var(--panel); color: var(--text);
@@ -62,7 +60,7 @@
     .add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .sec-item {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+      border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px;
     }
     .sec-item.active { border-color: var(--accent); }
     .sec-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -84,13 +82,14 @@
       transition: max-width 0.2s ease;
     }
     iframe.mobile { max-width: 380px; }
+    .hint { font-size: 11px; color: #64748b; }
   </style>
 </head>
 <body>
   <header>
     <div class="hdr-title">
       <a href="./index.html">← होम</a>
-      <span>🧱 इवेंट सेक्शन बिल्डर</span>
+      <span>🧱 इवेंट बिल्डर v2</span>
     </div>
     <div class="hdr-actions">
       <button onclick="setView('desktop')">💻 डेस्कटॉप</button>
@@ -103,9 +102,17 @@
   <div class="layout">
     <aside>
       <div class="box">
-        <h3>वेबसाइट सेटिंग्स</h3>
+        <h3>वेबसाइट व फ़ॉन्ट सेटिंग्स</h3>
         <label>ब्रांड / इवेंट का नाम
           <input id="siteName" value="रॉयल इवेंट्स पुणे" oninput="render()" />
+        </label>
+        <label>प्रीमियम फ़ॉन्ट थीम (Google Fonts)
+          <select id="fontTheme" onchange="render()">
+            <option value="allround">ऑल-राउंडर (Poppins + Noto Devanagari)</option>
+            <option value="royal">रॉयल वेडिंग (Playfair / Rozha One + Hind)</option>
+            <option value="concert">कॉन्सर्ट / DJ (Montserrat + Mukta)</option>
+            <option value="corporate">कॉर्पोरेट (Plus Jakarta Sans + Inter)</option>
+          </select>
         </label>
         <label>WhatsApp नंबर (91 सहित)
           <input id="waNumber" value="919876543210" oninput="render()" />
@@ -118,6 +125,12 @@
             <input id="bgColor" type="color" value="#0f172a" oninput="render()" />
           </label>
         </div>
+        <label>Google Maps लिंक (वैकल्पिक)
+          <input id="mapUrl" placeholder="https://maps.google.com/..." oninput="render()" />
+        </label>
+        <label>Instagram लिंक (वैकल्पिक)
+          <input id="instaUrl" placeholder="https://instagram.com/..." oninput="render()" />
+        </label>
       </div>
 
       <div class="box">
@@ -137,7 +150,7 @@
         <div id="secList"></div>
       </div>
 
-      <div class="box" id="editorBox">
+      <div class="box">
         <h3>सेक्शन एडिट करें</h3>
         <div id="editorFields" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
@@ -151,14 +164,37 @@
       <iframe id="previewFrame"></iframe>
     </main>
   </div>
-
   <script>
+    const fontThemes = {
+      allround: {
+        link: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Poppins:wght@600;700;800&display=swap',
+        heading: "'Poppins', 'Noto Sans Devanagari', sans-serif",
+        body: "'Noto Sans Devanagari', 'Poppins', sans-serif"
+      },
+      royal: {
+        link: 'https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Playfair+Display:wght@700;800&family=Rozha+One&display=swap',
+        heading: "'Playfair Display', 'Rozha One', serif",
+        body: "'Hind', sans-serif"
+      },
+      concert: {
+        link: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Mukta:wght@400;600;700&display=swap',
+        heading: "'Montserrat', 'Mukta', sans-serif",
+        body: "'Mukta', sans-serif"
+      },
+      corporate: {
+        link: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap',
+        heading: "'Plus Jakarta Sans', 'Inter', sans-serif",
+        body: "'Inter', sans-serif"
+      }
+    };
+
     const templates = {
       hero: {
         type: 'hero', label: 'Hero बैनर',
         title: 'आपका खास इवेंट, यादगार बनाएं',
-        subtitle: 'शादी, कॉर्पोरेट और लाइव शोज़ की कंप्लीट प्लानिंग और डेकोरेशन।',
-        btnText: 'WhatsApp पर बुक करें'
+        subtitle: 'शादी, कॉर्पोरेट और लाइव शोज़ की कंप्लीट प्लानिंग और प्रीमियम डेकोरेशन।',
+        btnText: 'WhatsApp पर बुक करें',
+        imageUrl: ''
       },
       services: {
         type: 'services', label: 'Services',
@@ -173,7 +209,7 @@
       gallery: {
         type: 'gallery', label: 'Gallery',
         title: 'हमारा काम (Gallery)',
-        items: 'वेडिंग स्टेज\nकॉर्पोरेट कॉन्फ्रेंस\nरिसेप्शन डेकोर\nलाइव कॉन्सर्ट'
+        items: 'वेडिंग स्टेज | \nकॉर्पोरेट कॉन्फ्रेंस | \nरिसेप्शन डेकोर | \nलाइव कॉन्सर्ट | '
       },
       testimonials: {
         type: 'testimonials', label: 'Testimonials',
@@ -192,10 +228,11 @@
       { ...templates.hero, id: 1 },
       { ...templates.services, id: 2 },
       { ...templates.packages, id: 3 },
-      { ...templates.contact, id: 4 }
+      { ...templates.gallery, id: 4 },
+      { ...templates.contact, id: 5 }
     ];
     let selectedId = 1;
-    let nextId = 5;
+    let nextId = 6;
 
     function esc(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -243,63 +280,81 @@
 
     function buildWebsiteHTML() {
       const name = document.getElementById('siteName').value.trim() || 'इवेंट वेबसाइट';
+      const themeKey = document.getElementById('fontTheme').value;
+      const ft = fontThemes[themeKey] || fontThemes.allround;
       const wa = document.getElementById('waNumber').value.replace(/\D/g, '');
       const primary = document.getElementById('primaryColor').value;
       const bg = document.getElementById('bgColor').value;
+      const mapUrl = document.getElementById('mapUrl').value.trim();
+      const instaUrl = document.getElementById('instaUrl').value.trim();
       const waLink = 'https://wa.me/' + wa + '?text=' + encodeURIComponent('नमस्ते, मुझे ' + name + ' के इवेंट पैकेज की जानकारी चाहिए।');
 
-      let body = '<nav style="display:flex;justify-content:space-between;align-items:center;padding:16px 6%;background:rgba(0,0,0,0.28);position:sticky;top:0;backdrop-filter:blur(8px);z-index:10;">'
-        + '<strong style="font-size:18px;">' + esc(name) + '</strong>'
-        + '<a href="' + waLink + '" target="_blank" style="background:' + primary + ';color:#fff;padding:8px 16px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;">बुक करें</a>'
+      let body = '<nav style="display:flex;justify-content:space-between;align-items:center;padding:15px 6%;background:rgba(0,0,0,0.35);position:sticky;top:0;backdrop-filter:blur(10px);z-index:10;border-bottom:1px solid rgba(255,255,255,0.08);">'
+        + '<strong style="font-family:' + ft.heading + ';font-size:19px;letter-spacing:0.2px;">' + esc(name) + '</strong>'
+        + '<a href="' + waLink + '" target="_blank" style="background:' + primary + ';color:#fff;padding:8px 18px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:700;">बुक करें</a>'
         + '</nav>';
 
       sections.forEach(s => {
         if (s.type === 'hero') {
-          body += '<section style="padding:72px 6%;text-align:center;background:linear-gradient(135deg,' + primary + '33,transparent);">'
-            + '<h1 style="font-size:clamp(28px,5vw,46px);margin-bottom:14px;line-height:1.2;">' + esc(s.title) + '</h1>'
-            + '<p style="max-width:600px;margin:0 auto 24px;opacity:0.85;font-size:16px;">' + esc(s.subtitle) + '</p>'
-            + '<a href="' + waLink + '" target="_blank" style="display:inline-block;background:' + primary + ';color:#fff;padding:13px 26px;border-radius:10px;text-decoration:none;font-weight:700;">' + esc(s.btnText) + '</a>'
+          const bgStyle = s.imageUrl && s.imageUrl.trim()
+            ? 'background:linear-gradient(rgba(0,0,0,0.62),rgba(0,0,0,0.72)),url(' + esc(s.imageUrl.trim()) + ') center/cover no-repeat;'
+            : 'background:linear-gradient(135deg,' + primary + '38,transparent 75%);';
+          body += '<section style="padding:88px 6%;text-align:center;' + bgStyle + '">'
+            + '<h1 style="font-family:' + ft.heading + ';font-size:clamp(30px,5.2vw,52px);margin-bottom:16px;line-height:1.18;">' + esc(s.title) + '</h1>'
+            + '<p style="max-width:620px;margin:0 auto 28px;opacity:0.9;font-size:16px;">' + esc(s.subtitle) + '</p>'
+            + '<a href="' + waLink + '" target="_blank" style="display:inline-block;background:' + primary + ';color:#fff;padding:14px 30px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;">' + esc(s.btnText) + '</a>'
             + '</section>';
         } else if (s.type === 'services') {
           const cards = (s.items || '').split('\n').filter(Boolean).map(line => {
             const [t, d] = line.split('|').map(x => x.trim());
-            return '<div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);padding:20px;border-radius:12px;">'
-              + '<h3 style="margin-bottom:8px;color:' + primary + ';">' + esc(t) + '</h3>'
-              + '<p style="font-size:14px;opacity:0.85;">' + esc(d || '') + '</p></div>';
+            return '<div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);padding:22px;border-radius:14px;">'
+              + '<h3 style="font-family:' + ft.heading + ';margin-bottom:8px;color:' + primary + ';font-size:18px;">' + esc(t) + '</h3>'
+              + '<p style="font-size:14px;opacity:0.86;">' + esc(d || '') + '</p></div>';
           }).join('');
-          body += '<section style="padding:52px 6%;"><h2 style="text-align:center;margin-bottom:26px;font-size:26px;">' + esc(s.title) + '</h2>'
+          body += '<section style="padding:56px 6%;"><h2 style="font-family:' + ft.heading + ';text-align:center;margin-bottom:28px;font-size:28px;">' + esc(s.title) + '</h2>'
             + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;">' + cards + '</div></section>';
         } else if (s.type === 'packages') {
           const cards = (s.items || '').split('\n').filter(Boolean).map(line => {
             const [t, p, d] = line.split('|').map(x => x.trim());
-            return '<div style="background:rgba(255,255,255,0.06);border:1px solid ' + primary + '66;padding:24px;border-radius:14px;text-align:center;">'
+            return '<div style="background:rgba(255,255,255,0.05);border:1px solid ' + primary + '66;padding:26px 22px;border-radius:16px;text-align:center;">'
               + '<div style="font-size:15px;opacity:0.85;margin-bottom:6px;">' + esc(t) + '</div>'
-              + '<div style="font-size:28px;font-weight:800;color:' + primary + ';margin-bottom:10px;">' + esc(p || '') + '</div>'
-              + '<p style="font-size:14px;opacity:0.85;margin-bottom:16px;">' + esc(d || '') + '</p>'
-              + '<a href="' + waLink + '" target="_blank" style="display:inline-block;border:1px solid ' + primary + ';color:#fff;padding:8px 18px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;">चुनें</a></div>';
+              + '<div style="font-family:' + ft.heading + ';font-size:30px;font-weight:800;color:' + primary + ';margin-bottom:10px;">' + esc(p || '') + '</div>'
+              + '<p style="font-size:14px;opacity:0.86;margin-bottom:18px;">' + esc(d || '') + '</p>'
+              + '<a href="' + waLink + '" target="_blank" style="display:inline-block;border:1px solid ' + primary + ';color:#fff;padding:9px 20px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:700;">चुनें</a></div>';
           }).join('');
-          body += '<section style="padding:52px 6%;"><h2 style="text-align:center;margin-bottom:26px;font-size:26px;">' + esc(s.title) + '</h2>'
+          body += '<section style="padding:56px 6%;"><h2 style="font-family:' + ft.heading + ';text-align:center;margin-bottom:28px;font-size:28px;">' + esc(s.title) + '</h2>'
             + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;">' + cards + '</div></section>';
         } else if (s.type === 'gallery') {
-          const tiles = (s.items || '').split('\n').filter(Boolean).map(line =>
-            '<div style="aspect-ratio:4/3;border-radius:12px;background:linear-gradient(135deg,' + primary + '55,rgba(255,255,255,0.08));display:grid;place-items:center;padding:12px;text-align:center;font-weight:600;border:1px solid rgba(255,255,255,0.12);">' + esc(line.trim()) + '</div>'
-          ).join('');
-          body += '<section style="padding:52px 6%;"><h2 style="text-align:center;margin-bottom:26px;font-size:26px;">' + esc(s.title) + '</h2>'
-            + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;">' + tiles + '</div></section>';
+          const tiles = (s.items || '').split('\n').filter(Boolean).map(line => {
+            const [cap, url] = line.split('|').map(x => x.trim());
+            if (url) {
+              return '<div style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);">'
+                + '<img src="' + esc(url) + '" alt="' + esc(cap) + '" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;">'
+                + (cap ? '<div style="padding:10px 12px;font-size:13px;font-weight:600;text-align:center;">' + esc(cap) + '</div>' : '')
+                + '</div>';
+            }
+            return '<div style="aspect-ratio:4/3;border-radius:14px;background:linear-gradient(135deg,' + primary + '44,rgba(255,255,255,0.06));display:grid;place-items:center;padding:12px;text-align:center;font-weight:600;border:1px solid rgba(255,255,255,0.12);">' + esc(cap) + '</div>';
+          }).join('');
+          body += '<section style="padding:56px 6%;"><h2 style="font-family:' + ft.heading + ';text-align:center;margin-bottom:28px;font-size:28px;">' + esc(s.title) + '</h2>'
+            + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;">' + tiles + '</div></section>';
         } else if (s.type === 'testimonials') {
           const cards = (s.items || '').split('\n').filter(Boolean).map(line => {
             const [a, m] = line.split('|').map(x => x.trim());
-            return '<div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);padding:20px;border-radius:12px;">'
+            return '<div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);padding:22px;border-radius:14px;">'
               + '<p style="font-size:14px;opacity:0.9;margin-bottom:10px;">“' + esc(m || '') + '”</p>'
               + '<strong style="color:' + primary + ';font-size:14px;">— ' + esc(a) + '</strong></div>';
           }).join('');
-          body += '<section style="padding:52px 6%;"><h2 style="text-align:center;margin-bottom:26px;font-size:26px;">' + esc(s.title) + '</h2>'
+          body += '<section style="padding:56px 6%;"><h2 style="font-family:' + ft.heading + ';text-align:center;margin-bottom:28px;font-size:28px;">' + esc(s.title) + '</h2>'
             + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;">' + cards + '</div></section>';
         } else if (s.type === 'contact') {
-          body += '<section style="padding:60px 6%;text-align:center;background:rgba(255,255,255,0.04);">'
-            + '<h2 style="font-size:28px;margin-bottom:10px;">' + esc(s.title) + '</h2>'
-            + '<p style="opacity:0.85;margin-bottom:22px;">' + esc(s.subtitle) + '</p>'
-            + '<a href="' + waLink + '" target="_blank" style="display:inline-block;background:#22c55e;color:#052e16;padding:13px 28px;border-radius:10px;text-decoration:none;font-weight:700;">💬 ' + esc(s.btnText) + '</a>'
+          let extra = '';
+          if (mapUrl) extra += '<a href="' + esc(mapUrl) + '" target="_blank" style="display:inline-block;margin:6px;padding:10px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.25);color:#fff;text-decoration:none;font-size:13px;font-weight:600;">📍 लोकेशन देखें</a>';
+          if (instaUrl) extra += '<a href="' + esc(instaUrl) + '" target="_blank" style="display:inline-block;margin:6px;padding:10px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.25);color:#fff;text-decoration:none;font-size:13px;font-weight:600;">📸 Instagram</a>';
+          body += '<section style="padding:64px 6%;text-align:center;background:rgba(255,255,255,0.04);">'
+            + '<h2 style="font-family:' + ft.heading + ';font-size:30px;margin-bottom:10px;">' + esc(s.title) + '</h2>'
+            + '<p style="opacity:0.86;margin-bottom:24px;">' + esc(s.subtitle) + '</p>'
+            + '<a href="' + waLink + '" target="_blank" style="display:inline-block;background:#22c55e;color:#052e16;padding:14px 30px;border-radius:10px;text-decoration:none;font-weight:800;margin-bottom:12px;">💬 ' + esc(s.btnText) + '</a>'
+            + (extra ? '<div style="margin-top:8px;">' + extra + '</div>' : '')
             + '</section>';
         }
       });
@@ -310,8 +365,11 @@
         + '<meta name="viewport" content="width=device-width,initial-scale=1.0">'
         + '<meta name="theme-color" content="' + primary + '">'
         + '<link rel="manifest" href="./manifest.json">'
+        + '<link rel="preconnect" href="https://fonts.googleapis.com">'
+        + '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+        + '<link href="' + ft.link + '" rel="stylesheet">'
         + '<title>' + esc(name) + '</title></head>'
-        + '<body style="margin:0;font-family:system-ui,-apple-system,sans-serif;background:' + bg + ';color:#f8fafc;line-height:1.5;">'
+        + '<body style="margin:0;font-family:' + ft.body + ';background:' + bg + ';color:#f8fafc;line-height:1.55;">'
         + body + '</body></html>';
     }
 
@@ -331,8 +389,12 @@
       if (s.btnText !== undefined) {
         html += '<label>बटन टेक्स्ट<input value="' + esc(s.btnText) + '" oninput="updateField(\'btnText\',this.value)" /></label>';
       }
+      if (s.imageUrl !== undefined) {
+        html += '<label>Hero बैकग्राउंड फ़ोटो URL (वैकल्पिक)<input placeholder="https://... या ./hero.webp" value="' + esc(s.imageUrl) + '" oninput="updateField(\'imageUrl\',this.value)" /></label>';
+      }
       if (s.items !== undefined) {
-        html += '<label>आइटम्स (हर लाइन में एक, | से अलग)<textarea rows="4" oninput="updateField(\'items\',this.value)">' + esc(s.items) + '</textarea></label>';
+        const hint = s.type === 'gallery' ? 'हर लाइन में: कैप्शन | फ़ोटो URL' : 'हर लाइन में एक आइटम (| से अलग)';
+        html += '<label>आइटम्स <span class="hint">(' + hint + ')</span><textarea rows="4" oninput="updateField(\'items\',this.value)">' + esc(s.items) + '</textarea></label>';
       }
       box.innerHTML = html;
     }
